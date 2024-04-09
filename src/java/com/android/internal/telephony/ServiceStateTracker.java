@@ -1330,10 +1330,16 @@ public class ServiceStateTracker extends Handler {
                 mPrevSubId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
                 mIsSimReady = true;
                 pollStateInternal(false);
+                // Signal strength polling stops when radio is off
+                queueNextSignalStrengthPoll();
                 break;
 
             case EVENT_RADIO_STATE_CHANGED:
                 RadioPowerStateStats.onRadioStateChanged(mCi.getRadioState());
+                if (mCi.getRadioState() == TelephonyManager.RADIO_POWER_ON) {
+                    // Signal strength polling stops when radio is off.
+                    queueNextSignalStrengthPoll();
+                }
                 // This will do nothing in the 'radio not available' case
                 setPowerStateToDesired();
                 // If SIM isn't powered down, need to trigger poll done immediately
@@ -4000,6 +4006,10 @@ public class ServiceStateTracker extends Handler {
     private UiccCardApplication getUiccCardApplication() {
         return mUiccController.getUiccCardApplication(mPhone.getPhoneId(),
                 UiccController.APP_FAM_3GPP);
+    }
+
+    private void queueNextSignalStrengthPoll() {
+        mPhone.getSignalStrengthController().queueNextSignalStrengthPoll();
     }
 
     /**
